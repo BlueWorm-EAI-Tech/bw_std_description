@@ -2,6 +2,27 @@
 
 `bw_std_description` 是一个 ROS 2 URDF 描述包，包根目录即本仓库根目录，用于在 RViz2 中加载和查看 Standard 机器人的不同形态。项目当前提供 std_auto 运行时模型和 std_v1-std_v6 六种显示模型，并通过 `joint_state_publisher_gui` 的滑动条控制模型中可运动的关节。
 
+## v1 整机
+
+本分支默认加载 `urdf/std_v1.urdf`，网格位于 `meshes/v1/`。在仓库根目录用 Bash 运行以下命令，即可在 ROS 2 Humble 中查看模型。
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --packages-select bw_std_description --symlink-install
+source install/setup.bash
+ros2 launch bw_std_description display.launch.py robot_model:=std_v1
+```
+
+整机有 24 个可动关节，其中 22 个可独立调节，另有两个夹爪从动关节。独立关节的名称和顺序见 `config/joint_names_std_v1.yaml`。原有的 `joint_names_std.yaml` 对应 `std_auto`。
+
+| 部位 | v1 约定 |
+| --- | --- |
+| 底盘 | `base_footprint` 位于轮底平面，`base_link` 高于该平面 0.2235 m。 |
+| 升降轴 | `C_joint` 沿 +Z 移动，范围为 −0.45 至 +0.175 m。 |
+| 双臂 | 左右臂 J1 至 J7 的局部正轴依次为 +Y、+X、+Z、+Y、+X、+Y、+Z。J2 左侧为 −0.142 至 2.077 rad，右侧为 −2.077 至 0.142 rad。 |
+| 头部 | 沿用仓库的轴编号，`H_Degree1_joint` 绕 Z 轴，`H_Degree3_joint` 绕 Y 轴。此型号没有绕 X 轴的头部关节。 |
+| 平行夹爪 | 每侧只调节 `Degree8_joint`，`Degree9_joint` 通过 `mimic` 跟随。主动指位置为 0 时开口约 92 mm，增至 0.046 m 时闭合。左右从动关节的倍率分别为 +1 和 −1。 |
+
 ## 目录结构
 
 ```text
@@ -11,15 +32,16 @@ bw_std_description/               # 仓库根目录即 ROS 2 包根目录
 ├── package.xml                   # ROS 2 包信息及运行依赖
 ├── .gitignore                    # Git 忽略规则
 ├── config/
-│   └── joint_names_std.yaml      # 关节名称配置
+│   ├── joint_names_std.yaml      # std_auto 关节名称
+│   └── joint_names_std_v1.yaml   # v1 独立关节名称
 ├── rviz/
 │   └── std.rviz                  # RViz2 显示配置
 ├── launch/
 │   ├── display.launch.py         # 启动 URDF、关节控制 GUI 和 RViz2
 │   └── gazebo.launch.py          # Gazebo 启动文件
 ├── urdf/
-│   ├── std_auto.urdf             # 运行时模型，也是显示模型的生成源
-│   ├── std_v1.urdf               # v1 整体形态
+│   ├── std_auto.urdf             # 运行时模型和 v2 的生成源
+│   ├── std_v1.urdf               # 单独维护的 v1 整机
 │   ├── std_v2.urdf               # v2 双臂形态
 │   ├── std_v3.urdf               # v3 巡检形态
 │   ├── std_v4.urdf               # v4 工程形态
@@ -223,7 +245,7 @@ colcon build --packages-select bw_std_description --symlink-install
 source install/setup.bash
 ```
 
-生成脚本以 `urdf/std_auto.urdf` 为源模型，需要 NumPy 环境。生成后确认所有模型仍使用 `package://bw_std_description/` 资源 URI。
+生成脚本需要 NumPy，使用 `std_auto` 生成 v2，使用 v4 生成 v5 和 v6。v1 来自独立的整机导出，脚本会跳过它。更新 v1 时请同步维护 `urdf/std_v1.urdf`、`meshes/v1/` 和 `config/joint_names_std_v1.yaml`。
 
 修改 mesh 后建议先完全关闭已运行的 RViz2，再重新启动，避免继续显示缓存中的旧模型。
 

@@ -508,7 +508,8 @@ def main():
     chest = {"C_Link"}
     arms = {link for link in all_links if link.startswith("A_")}
 
-    write_variant("std_v1.urdf", all_links)
+    # std_v1 has its own CAD export and meshes. Rebuilding it from std_auto
+    # would restore the older head, lift limits and independent fingers.
     write_variant(
         "std_v2.urdf",
         {"base_footprint"} | chest | arms,
